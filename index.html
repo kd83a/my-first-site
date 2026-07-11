@@ -342,25 +342,9 @@
                 return arr;
             }
 
-            function hasSameColorNearby(row, col, color, type) {
-                const directions = [
-                    [-1, -1], [-1, 0], [-1, 1],
-                    [0, -1], [0, 1],
-                    [1, -1], [1, 0], [1, 1]
-                ];
-                for (let [dr, dc] of directions) {
-                    const nr = row + dr;
-                    const nc = col + dc;
-                    if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
-                    const neighbor = grid[nr][nc];
-                    if (neighbor && (neighbor.type === 'key' || neighbor.type === 'bomb') && neighbor.color === color) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-
+            // Новая функция initGame с поиском с возвратом (гарантирует 100% корректный спавн)
             function initGame() {
+                // Сброс состояния
                 grid = Array.from({ length: GRID_SIZE }, () =>
                     Array.from({ length: GRID_SIZE }, () => ({
                         type: 'empty',
@@ -376,56 +360,80 @@
                 selectedCell = null;
                 modal.classList.remove('active');
 
-                const contents = [];
-
+                // Список всех предметов (ключи + бомбы)
+                let items = [];
                 const keyColors = ['red', 'red', 'blue', 'blue', 'yellow'];
-                shuffleArray(keyColors);
-                for (let i = 0; i < KEYS_NEEDED; i++) {
-                    contents.push({ type: 'key', color: keyColors[i] });
+                for (let color of keyColors) {
+                    items.push({ type: 'key', color: color });
                 }
-
                 const bombColors = ['red', 'red', 'blue', 'blue', 'yellow'];
-                shuffleArray(bombColors);
-                for (let i = 0; i < BOMBS_COUNT; i++) {
-                    contents.push({ type: 'bomb', color: bombColors[i] });
+                for (let color of bombColors) {
+                    items.push({ type: 'bomb', color: color });
                 }
 
-                for (let i = 0; i < EMPTY_COUNT; i++) {
-                    contents.push({ type: 'empty', color: null });
+                // Функция проверки возможности размещения
+                function canPlace(row, col, item) {
+                    if (grid[row][col].type !== 'empty') return false;
+                    const dirs = [
+                        [-1,-1],[-1,0],[-1,1],
+                        [0,-1],        [0,1],
+                        [1,-1], [1,0], [1,1]
+                    ];
+                    for (let [dr, dc] of dirs) {
+                        const nr = row + dr;
+                        const nc = col + dc;
+                        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+                        const neighbor = grid[nr][nc];
+                        if (neighbor.type === 'key' || neighbor.type === 'bomb') {
+                            if (neighbor.color === item.color) return false;
+                        }
+                    }
+                    return true;
                 }
 
-                shuffleArray(contents);
-
-                for (let r = 0; r < GRID_SIZE; r++) {
-                    for (let c = 0; c < GRID_SIZE; c++) {
-                        let placed = false;
-                        for (let i = 0; i < contents.length; i++) {
-                            const candidate = contents[i];
-                            if (candidate.type === 'key' || candidate.type === 'bomb') {
-                                if (!hasSameColorNearby(r, c, candidate.color, candidate.type)) {
-                                    grid[r][c] = {
-                                        type: candidate.type,
-                                        color: candidate.color,
-                                        opened: false,
-                                        hintRevealed: false
-                                    };
-                                    contents.splice(i, 1);
-                                    placed = true;
-                                    break;
-                                }
-                            } else {
-                                grid[r][c] = {
-                                    type: 'empty',
-                                    color: null,
-                                    opened: false,
-                                    hintRevealed: false
-                                };
-                                contents.splice(i, 1);
-                                placed = true;
-                                break;
+                // Рекурсивный поиск с возвратом
+                function solve(index) {
+                    if (index === items.length) return true;
+                    const item = items[index];
+                    // Собираем все свободные клетки
+                    let freeCells = [];
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            if (grid[r][c].type === 'empty') {
+                                freeCells.push({ row: r, col: c });
                             }
                         }
-                        if (!placed) {
+                    }
+                    shuffleArray(freeCells);
+                    for (let cell of freeCells) {
+                        if (canPlace(cell.row, cell.col, item)) {
+                            // Размещаем
+                            grid[cell.row][cell.col] = {
+                                type: item.type,
+                                color: item.color,
+                                opened: false,
+                                hintRevealed: false
+                            };
+                            if (solve(index + 1)) return true;
+                            // Откат
+                            grid[cell.row][cell.col] = {
+                                type: 'empty',
+                                color: null,
+                                opened: false,
+                                hintRevealed: false
+                            };
+                        }
+                    }
+                    return false;
+                }
+
+                // Пытаемся найти решение, при необходимости перетасовывая порядок предметов
+                let attempts = 0;
+                while (attempts < 100) {
+                    shuffleArray(items);
+                    // Очищаем сетку
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
                             grid[r][c] = {
                                 type: 'empty',
                                 color: null,
@@ -434,39 +442,29 @@
                             };
                         }
                     }
-                }
-
-                for (let i = contents.length - 1; i >= 0; i--) {
-                    const item = contents[i];
-                    if (item.type === 'empty') continue;
-                    for (let r = 0; r < GRID_SIZE; r++) {
-                        for (let c = 0; c < GRID_SIZE; c++) {
-                            const cell = grid[r][c];
-                            if (cell.type === 'empty' && cell.color === null && !cell.opened) {
-                                if (!hasSameColorNearby(r, c, item.color, item.type)) {
-                                    grid[r][c] = {
-                                        type: item.type,
-                                        color: item.color,
-                                        opened: false,
-                                        hintRevealed: false
-                                    };
-                                    contents.splice(i, 1);
-                                    break;
-                                }
-                            }
-                        }
-                        if (contents[i] === undefined) break;
+                    if (solve(0)) {
+                        // Успешно разместили все предметы
+                        break;
                     }
+                    attempts++;
                 }
 
+                // Если не удалось (практически невозможно), перезапускаем
+                if (attempts === 100) {
+                    initGame();
+                    return;
+                }
+
+                // Оставшиеся клетки уже пустые, но на всякий случай убедимся
                 for (let r = 0; r < GRID_SIZE; r++) {
                     for (let c = 0; c < GRID_SIZE; c++) {
-                        const cell = grid[r][c];
-                        if (cell.type === 'key' || cell.type === 'bomb') {
-                            if (hasSameColorNearby(r, c, cell.color, cell.type)) {
-                                initGame();
-                                return;
-                            }
+                        if (grid[r][c].type === 'empty') {
+                            grid[r][c] = {
+                                type: 'empty',
+                                color: null,
+                                opened: false,
+                                hintRevealed: false
+                            };
                         }
                     }
                 }
