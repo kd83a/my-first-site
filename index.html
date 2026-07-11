@@ -5,268 +5,55 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Клубная арена</title>
     <style>
+        /* Все стили без изменений (такие же, как в предыдущем коде) */
         * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; }
-        html, body {
-            width: 100%;
-            min-height: 100vh;
-            background: #1a1a2e;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'Segoe UI', Tahoma, sans-serif;
-            padding: 10px;
-            margin: 0;
-            overflow-x: hidden;
-        }
-        .game-container {
-            background: #16213e;
-            padding: 20px 15px 15px;
-            border-radius: 24px;
-            box-shadow: 0 0 50px rgba(0,0,0,0.8);
-            border: 2px solid #e94560;
-            max-width: 600px;
-            width: 100%;
-            text-align: center;
-        }
-        h1 {
-            color: #e94560;
-            margin-bottom: 15px;
-            font-size: clamp(20px, 6vw, 28px);
-            letter-spacing: 2px;
-            text-shadow: 0 0 10px rgba(233,69,96,0.5);
-        }
-        .top-panel {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0 0 12px 0;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        .keys-area {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #0f3460;
-            padding: 6px 14px;
-            border-radius: 40px;
-            border: 1px solid #e94560;
-        }
+        html, body { width: 100%; min-height: 100vh; background: #1a1a2e; display: flex; justify-content: center; align-items: center; font-family: 'Segoe UI', Tahoma, sans-serif; padding: 10px; margin: 0; overflow-x: hidden; }
+        .game-container { background: #16213e; padding: 20px 15px 15px; border-radius: 24px; box-shadow: 0 0 50px rgba(0,0,0,0.8); border: 2px solid #e94560; max-width: 600px; width: 100%; text-align: center; }
+        h1 { color: #e94560; margin-bottom: 15px; font-size: clamp(20px, 6vw, 28px); letter-spacing: 2px; text-shadow: 0 0 10px rgba(233,69,96,0.5); }
+        .top-panel { display: flex; justify-content: space-between; align-items: center; padding: 0 0 12px 0; flex-wrap: wrap; gap: 8px; }
+        .keys-area { display: flex; align-items: center; gap: 8px; background: #0f3460; padding: 6px 14px; border-radius: 40px; border: 1px solid #e94560; }
         .keys-area span { color: #eee; font-weight: bold; font-size: 16px; }
         .key-dots { display: flex; gap: 4px; }
-        .key-dot {
-            display: inline-block;
-            width: 20px; height: 20px;
-            border-radius: 50%;
-            border: 2px solid #fff;
-            transition: all 0.2s;
-        }
+        .key-dot { display: inline-block; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; transition: all 0.2s; }
         .key-dot.red { background: #b22234; }
         .key-dot.blue { background: #1e5b8c; }
         .key-dot.yellow { background: #f5c842; }
         .key-dot.found { opacity: 1; border-color: #f5c842; box-shadow: 0 0 12px #f5c842; }
         .key-dot.hidden { opacity: 0.25; border-color: #666; }
-
-        .durability-area {
-            background: #0f3460;
-            padding: 6px 16px;
-            border-radius: 40px;
-            border: 1px solid #e94560;
-            color: #eee;
-            font-weight: bold;
-            font-size: 16px;
-        }
+        .durability-area { background: #0f3460; padding: 6px 16px; border-radius: 40px; border: 1px solid #e94560; color: #eee; font-weight: bold; font-size: 16px; }
         .durability-area span { color: #f5c842; font-size: 20px; }
-
-        .grid-wrapper {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 10px 0;
-            perspective: 800px;
-            width: 100%;
-        }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            width: 100%;
-            max-width: 400px;
-            aspect-ratio: 1 / 1;
-            transform: rotate(45deg) scale(0.75);
-            transition: transform 0.2s ease;
-        }
-        .cell {
-            background: #2d4059;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 28px;
-            font-weight: bold;
-            color: #fff;
-            cursor: pointer;
-            transition: all 0.15s;
-            box-shadow: inset 0 0 0 2px #4a6a8a, 0 4px 0 #0f1a2b;
-            aspect-ratio: 1 / 1;
-            transform: rotate(-45deg);
-            position: relative;
-            touch-action: manipulation;
-        }
-        .cell:not(.opened):hover::after {
-            content: attr(data-hint);
-            position: absolute;
-            bottom: 110%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(0,0,0,0.8);
-            color: #fff;
-            padding: 4px 10px;
-            border-radius: 8px;
-            font-size: 12px;
-            white-space: nowrap;
-            pointer-events: none;
-            z-index: 10;
-            border: 1px solid #e94560;
-        }
-        .cell:not(.opened):hover {
-            transform: rotate(-45deg) scale(1.05);
-            box-shadow: inset 0 0 0 3px #f5c842, 0 4px 0 #0f1a2b;
-        }
-        .cell:active:not(.opened) {
-            transform: rotate(-45deg) translateY(2px);
-            box-shadow: inset 0 0 0 2px #4a6a8a;
-        }
-        .cell.opened {
-            cursor: default;
-            transform: rotate(-45deg) translateY(2px);
-            box-shadow: inset 0 0 0 2px #888;
-        }
+        .grid-wrapper { display: flex; justify-content: center; align-items: center; margin: 10px 0; perspective: 800px; width: 100%; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 400px; aspect-ratio: 1 / 1; transform: rotate(45deg) scale(0.75); transition: transform 0.2s ease; }
+        .cell { background: #2d4059; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; color: #fff; cursor: pointer; transition: all 0.15s; box-shadow: inset 0 0 0 2px #4a6a8a, 0 4px 0 #0f1a2b; aspect-ratio: 1 / 1; transform: rotate(-45deg); position: relative; touch-action: manipulation; }
+        .cell:not(.opened):hover::after { content: attr(data-hint); position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #fff; padding: 4px 10px; border-radius: 8px; font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 10; border: 1px solid #e94560; }
+        .cell:not(.opened):hover { transform: rotate(-45deg) scale(1.05); box-shadow: inset 0 0 0 3px #f5c842, 0 4px 0 #0f1a2b; }
+        .cell:active:not(.opened) { transform: rotate(-45deg) translateY(2px); box-shadow: inset 0 0 0 2px #4a6a8a; }
+        .cell.opened { cursor: default; transform: rotate(-45deg) translateY(2px); box-shadow: inset 0 0 0 2px #888; }
         .cell.key-red { background: #b22234; }
         .cell.key-blue { background: #1e5b8c; }
         .cell.key-yellow { background: #f5c842; color: #1a1a2e; }
-        .cell.bomb-red {
-            background: #5c1a1a;
-            box-shadow: inset 0 0 0 6px #ff4d4d, 0 0 15px #ff4d4d, 0 4px 0 #0f1a2b;
-            color: #ff4d4d;
-        }
-        .cell.bomb-blue {
-            background: #1a2a5c;
-            box-shadow: inset 0 0 0 6px #4da6ff, 0 0 15px #4da6ff, 0 4px 0 #0f1a2b;
-            color: #4da6ff;
-        }
-        .cell.bomb-yellow {
-            background: #5c4a1a;
-            box-shadow: inset 0 0 0 6px #f5c842, 0 0 15px #f5c842, 0 4px 0 #0f1a2b;
-            color: #f5c842;
-        }
+        .cell.bomb-red { background: #5c1a1a; box-shadow: inset 0 0 0 6px #ff4d4d, 0 0 15px #ff4d4d, 0 4px 0 #0f1a2b; color: #ff4d4d; }
+        .cell.bomb-blue { background: #1a2a5c; box-shadow: inset 0 0 0 6px #4da6ff, 0 0 15px #4da6ff, 0 4px 0 #0f1a2b; color: #4da6ff; }
+        .cell.bomb-yellow { background: #5c4a1a; box-shadow: inset 0 0 0 6px #f5c842, 0 0 15px #f5c842, 0 4px 0 #0f1a2b; color: #f5c842; }
         .cell.empty { background: #3a3a5a; }
         .cell.hint-reveal { opacity: 0.85; border: 3px solid #f5c842; background: #4a4a6a; }
-
-        .action-modal {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            backdrop-filter: blur(4px);
-        }
+        .action-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(4px); }
         .action-modal.active { display: flex; }
-        .action-modal-content {
-            background: #16213e;
-            padding: 25px 30px;
-            border-radius: 24px;
-            border: 2px solid #e94560;
-            text-align: center;
-            max-width: 340px;
-            width: 90%;
-            box-shadow: 0 0 60px rgba(233,69,96,0.3);
-        }
+        .action-modal-content { background: #16213e; padding: 25px 30px; border-radius: 24px; border: 2px solid #e94560; text-align: center; max-width: 340px; width: 90%; box-shadow: 0 0 60px rgba(233,69,96,0.3); }
         .action-modal-content h2 { color: #eee; margin-bottom: 20px; font-size: 22px; }
         .action-modal-content .btn-group { display: flex; flex-direction: column; gap: 12px; }
-        .action-modal-content .btn {
-            background: #0f3460;
-            color: #eee;
-            border: 2px solid #e94560;
-            padding: 14px;
-            border-radius: 40px;
-            font-weight: bold;
-            font-size: 18px;
-            cursor: pointer;
-            transition: all 0.2s;
-            touch-action: manipulation;
-        }
-        .action-modal-content .btn:hover:not(:disabled) {
-            background: #e94560;
-            transform: scale(1.02);
-        }
-        .action-modal-content .btn:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-            transform: none;
-        }
-        .action-modal-content .btn-close {
-            background: transparent;
-            border: 1px solid #666;
-            margin-top: 8px;
-            color: #aaa;
-        }
+        .action-modal-content .btn { background: #0f3460; color: #eee; border: 2px solid #e94560; padding: 14px; border-radius: 40px; font-weight: bold; font-size: 18px; cursor: pointer; transition: all 0.2s; touch-action: manipulation; }
+        .action-modal-content .btn:hover:not(:disabled) { background: #e94560; transform: scale(1.02); }
+        .action-modal-content .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .action-modal-content .btn-close { background: transparent; border: 1px solid #666; margin-top: 8px; color: #aaa; }
         .action-modal-content .btn-close:hover { background: #333; color: #fff; }
-
-        .message {
-            text-align: center;
-            font-size: 18px;
-            font-weight: bold;
-            padding: 10px;
-            margin-top: 12px;
-            border-radius: 12px;
-            background: #0f3460;
-            min-height: 45px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #eee;
-            word-wrap: break-word;
-        }
+        .message { text-align: center; font-size: 18px; font-weight: bold; padding: 10px; margin-top: 12px; border-radius: 12px; background: #0f3460; min-height: 45px; display: flex; align-items: center; justify-content: center; color: #eee; word-wrap: break-word; }
         .message.win { background: #1b5e20; color: #a5d6a7; border: 2px solid #66bb6a; }
         .message.lose { background: #7f1d1d; color: #ef9a9a; border: 2px solid #e53935; }
-
-        .btn-restart {
-            background: #e94560;
-            color: #fff;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 40px;
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin-top: 12px;
-            width: 100%;
-            box-shadow: 0 0 20px rgba(233,69,96,0.3);
-            touch-action: manipulation;
-        }
+        .btn-restart { background: #e94560; color: #fff; border: none; padding: 12px 20px; border-radius: 40px; font-weight: bold; font-size: 16px; cursor: pointer; transition: all 0.2s; margin-top: 12px; width: 100%; box-shadow: 0 0 20px rgba(233,69,96,0.3); touch-action: manipulation; }
         .btn-restart:hover { background: #c73652; transform: scale(1.02); }
-
-        @media (max-width: 500px) {
-            .game-container { padding: 12px 10px; }
-            .cell { font-size: 20px; }
-            .grid { gap: 6px; max-width: 320px; }
-            .top-panel { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-            .keys-area, .durability-area { font-size: 14px; padding: 4px 12px; }
-            .key-dot { width: 16px; height: 16px; }
-            .action-modal-content { padding: 20px; }
-            .action-modal-content .btn { font-size: 16px; padding: 12px; }
-        }
-        @media (max-width: 400px) {
-            .cell { font-size: 16px; }
-            .grid { gap: 4px; max-width: 260px; }
-            h1 { font-size: 18px; }
-            .message { font-size: 14px; }
-        }
+        @media (max-width: 500px) { .game-container { padding: 12px 10px; } .cell { font-size: 20px; } .grid { gap: 6px; max-width: 320px; } .top-panel { flex-direction: row; flex-wrap: wrap; justify-content: center; } .keys-area, .durability-area { font-size: 14px; padding: 4px 12px; } .key-dot { width: 16px; height: 16px; } .action-modal-content { padding: 20px; } .action-modal-content .btn { font-size: 16px; padding: 12px; } }
+        @media (max-width: 400px) { .cell { font-size: 16px; } .grid { gap: 4px; max-width: 260px; } h1 { font-size: 18px; } .message { font-size: 14px; } }
     </style>
 </head>
 <body>
@@ -342,9 +129,9 @@
                 return arr;
             }
 
-            // ----- НОВАЯ ФУНКЦИЯ initGame С ПРИОРИТЕТОМ ЦЕНТРА ДЛЯ ЖЁЛТОГО КЛЮЧА -----
+            // ----- НОВАЯ ГАРАНТИРОВАННАЯ ГЕНЕРАЦИЯ -----
             function initGame() {
-                // Сброс состояния
+                // Сброс
                 grid = Array.from({ length: GRID_SIZE }, () =>
                     Array.from({ length: GRID_SIZE }, () => ({
                         type: 'empty',
@@ -360,7 +147,7 @@
                 selectedCell = null;
                 modal.classList.remove('active');
 
-                // Список всех предметов
+                // Создаём список всех предметов (10 штук)
                 let items = [];
                 const keyColors = ['red', 'red', 'blue', 'blue', 'yellow'];
                 for (let color of keyColors) {
@@ -371,15 +158,7 @@
                     items.push({ type: 'bomb', color: color });
                 }
 
-                // Перемешиваем предметы, но гарантируем, что жёлтый ключ не будет первым
-                shuffleArray(items);
-                let yellowKeyIndex = items.findIndex(item => item.color === 'yellow' && item.type === 'key');
-                if (yellowKeyIndex < 3) {
-                    const [item] = items.splice(yellowKeyIndex, 1);
-                    items.splice(5, 0, item);
-                }
-
-                // Проверка возможности размещения
+                // Функция проверки, можно ли поставить предмет в (row, col)
                 function canPlace(row, col, item) {
                     if (grid[row][col].type !== 'empty') return false;
                     const dirs = [
@@ -399,7 +178,7 @@
                     return true;
                 }
 
-                // Рекурсивный поиск с возвратом
+                // Рекурсивный перебор с возвратом (гарантирует нахождение решения)
                 function solve(index) {
                     if (index === items.length) return true;
                     const item = items[index];
@@ -414,29 +193,24 @@
                         }
                     }
 
-                    // Для жёлтого ключа применяем предпочтение центральных клеток (вероятность ~70%)
+                    // Для жёлтого ключа – приоритет центральных клеток (4 центра)
                     if (item.color === 'yellow' && item.type === 'key') {
-                        // Разделяем на центр и периметр
+                        // Центральные клетки: (1,1), (1,2), (2,1), (2,2)
                         let center = [];
                         let perimeter = [];
                         for (let cell of freeCells) {
                             const { row, col } = cell;
-                            if (row > 0 && row < GRID_SIZE-1 && col > 0 && col < GRID_SIZE-1) {
+                            if (row >= 1 && row <= 2 && col >= 1 && col <= 2) {
                                 center.push(cell);
                             } else {
                                 perimeter.push(cell);
                             }
                         }
-                        // Перемешиваем оба списка
+                        // Перемешиваем обе группы
                         shuffleArray(center);
                         shuffleArray(perimeter);
-                        // С вероятностью 70% сначала пробуем центр, иначе периметр
-                        let order = [];
-                        if (Math.random() < 0.7) {
-                            order = [...center, ...perimeter];
-                        } else {
-                            order = [...perimeter, ...center];
-                        }
+                        // Сначала пробуем центр, потом периметр
+                        let order = [...center, ...perimeter];
                         for (let cell of order) {
                             if (canPlace(cell.row, cell.col, item)) {
                                 grid[cell.row][cell.col] = {
@@ -457,7 +231,7 @@
                         return false;
                     }
 
-                    // Для остальных предметов — случайный порядок
+                    // Для остальных предметов – случайный порядок свободных клеток
                     shuffleArray(freeCells);
                     for (let cell of freeCells) {
                         if (canPlace(cell.row, cell.col, item)) {
@@ -479,9 +253,11 @@
                     return false;
                 }
 
-                // Пытаемся найти решение, если не получилось — перезапускаем
+                // Пытаемся найти решение с разными перемешиваниями
                 let attempts = 0;
-                while (attempts < 200) {
+                let found = false;
+                while (attempts < 500 && !found) {
+                    // Перемешиваем предметы, но жёлтый ключ ставим не первым
                     shuffleArray(items);
                     let yellowIdx = items.findIndex(item => item.color === 'yellow' && item.type === 'key');
                     if (yellowIdx < 3) {
@@ -495,14 +271,14 @@
                         }
                     }
                     if (solve(0)) {
-                        // Успешно разместили все предметы
+                        found = true;
                         break;
                     }
                     attempts++;
                 }
 
-                // Если по какой-то причине не получилось (крайне маловероятно), перезапускаем игру
-                if (attempts === 200) {
+                // Если не нашли – перезапускаем игру (аварийный случай)
+                if (!found) {
                     initGame();
                     return;
                 }
