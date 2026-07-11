@@ -342,9 +342,9 @@
                 return arr;
             }
 
-            // Новая функция initGame с поиском с возвратом (гарантирует 100% корректный спавн)
+            // ----- НОВЫЙ ГАРАНТИРОВАННЫЙ АЛГОРИТМ ГЕНЕРАЦИИ -----
             function initGame() {
-                // Сброс состояния
+                // Сброс
                 grid = Array.from({ length: GRID_SIZE }, () =>
                     Array.from({ length: GRID_SIZE }, () => ({
                         type: 'empty',
@@ -360,18 +360,27 @@
                 selectedCell = null;
                 modal.classList.remove('active');
 
-                // Список всех предметов (ключи + бомбы)
+                // Список всех предметов (10 штук)
                 let items = [];
+                // Ключи: 2 красных, 2 синих, 1 жёлтый
                 const keyColors = ['red', 'red', 'blue', 'blue', 'yellow'];
                 for (let color of keyColors) {
                     items.push({ type: 'key', color: color });
                 }
+                // Бомбы: 2 красных, 2 синих, 1 жёлтая
                 const bombColors = ['red', 'red', 'blue', 'blue', 'yellow'];
                 for (let color of bombColors) {
                     items.push({ type: 'bomb', color: color });
                 }
 
-                // Функция проверки возможности размещения
+                // Сортируем так, чтобы жёлтый ключ шёл первым (для приоритета)
+                items.sort((a, b) => {
+                    if (a.color === 'yellow' && a.type === 'key') return -1;
+                    if (b.color === 'yellow' && b.type === 'key') return 1;
+                    return 0;
+                });
+
+                // Проверка возможности размещения предмета в клетке
                 function canPlace(row, col, item) {
                     if (grid[row][col].type !== 'empty') return false;
                     const dirs = [
@@ -391,11 +400,12 @@
                     return true;
                 }
 
-                // Рекурсивный поиск с возвратом
+                // Рекурсивный поиск с возвратом (гарантирует нахождение решения)
                 function solve(index) {
-                    if (index === items.length) return true;
+                    if (index === items.length) return true; // все размещены
                     const item = items[index];
-                    // Собираем все свободные клетки
+
+                    // Получаем список свободных клеток
                     let freeCells = [];
                     for (let r = 0; r < GRID_SIZE; r++) {
                         for (let c = 0; c < GRID_SIZE; c++) {
@@ -404,10 +414,56 @@
                             }
                         }
                     }
+
+                    // Для жёлтого ключа применяем предпочтение периметра (с вероятностью ~70%)
+                    if (item.color === 'yellow' && item.type === 'key') {
+                        // Разделяем клетки на периметр и центр
+                        let perimeter = [];
+                        let center = [];
+                        for (let cell of freeCells) {
+                            const { row, col } = cell;
+                            if (row === 0 || row === GRID_SIZE-1 || col === 0 || col === GRID_SIZE-1) {
+                                perimeter.push(cell);
+                            } else {
+                                center.push(cell);
+                            }
+                        }
+                        // Перемешиваем оба списка
+                        shuffleArray(perimeter);
+                        shuffleArray(center);
+                        // С вероятностью 70% сначала пробуем периметр, иначе центр
+                        let order = [];
+                        if (Math.random() < 0.7) {
+                            order = [...perimeter, ...center];
+                        } else {
+                            order = [...center, ...perimeter];
+                        }
+                        // Пробуем в этом порядке
+                        for (let cell of order) {
+                            if (canPlace(cell.row, cell.col, item)) {
+                                grid[cell.row][cell.col] = {
+                                    type: item.type,
+                                    color: item.color,
+                                    opened: false,
+                                    hintRevealed: false
+                                };
+                                if (solve(index + 1)) return true;
+                                // Откат
+                                grid[cell.row][cell.col] = {
+                                    type: 'empty',
+                                    color: null,
+                                    opened: false,
+                                    hintRevealed: false
+                                };
+                            }
+                        }
+                        return false;
+                    }
+
+                    // Для остальных предметов — случайный порядок свободных клеток
                     shuffleArray(freeCells);
                     for (let cell of freeCells) {
                         if (canPlace(cell.row, cell.col, item)) {
-                            // Размещаем
                             grid[cell.row][cell.col] = {
                                 type: item.type,
                                 color: item.color,
@@ -427,35 +483,15 @@
                     return false;
                 }
 
-                // Пытаемся найти решение, при необходимости перетасовывая порядок предметов
-                let attempts = 0;
-                while (attempts < 100) {
-                    shuffleArray(items);
-                    // Очищаем сетку
-                    for (let r = 0; r < GRID_SIZE; r++) {
-                        for (let c = 0; c < GRID_SIZE; c++) {
-                            grid[r][c] = {
-                                type: 'empty',
-                                color: null,
-                                opened: false,
-                                hintRevealed: false
-                            };
-                        }
-                    }
-                    if (solve(0)) {
-                        // Успешно разместили все предметы
-                        break;
-                    }
-                    attempts++;
-                }
-
-                // Если не удалось (практически невозможно), перезапускаем
-                if (attempts === 100) {
+                // Запускаем поиск решения. Если не найдено (что крайне маловероятно), перезапускаем.
+                let solved = solve(0);
+                if (!solved) {
+                    // В редком случае, если решение не найдено, просто перезапускаем игру
                     initGame();
                     return;
                 }
 
-                // Оставшиеся клетки уже пустые, но на всякий случай убедимся
+                // Заполняем оставшиеся клетки как пустые
                 for (let r = 0; r < GRID_SIZE; r++) {
                     for (let c = 0; c < GRID_SIZE; c++) {
                         if (grid[r][c].type === 'empty') {
